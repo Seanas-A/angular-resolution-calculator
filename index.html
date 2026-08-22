@@ -125,9 +125,6 @@ summary:hover{color:var(--accent)}
 .expl p{margin:10px 0}
 .expl b,.expl code{color:var(--text)}
 .expl code{background:var(--bg-inset);padding:2px 6px;border-radius:6px;font-size:.82rem}
-.acuity-list{margin:12px 0;padding:0;list-style:none;display:grid;gap:5px}
-.acuity-list li{display:grid;grid-template-columns:70px 64px 1fr;gap:10px;font-variant-numeric:tabular-nums}
-.acuity-list b{color:var(--text)}
 footer{margin-top:26px;color:var(--text-muted);font-size:.78rem;text-align:center}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--bg-card);
   border:1px solid var(--border);border-radius:12px;padding:11px 18px;font-size:.86rem;font-weight:600;
@@ -140,7 +137,6 @@ footer{margin-top:26px;color:var(--text-muted);font-size:.78rem;text-align:cente
 }
 @media (max-width:400px){
   .copytext{display:none}
-  .acuity-list li{grid-template-columns:58px 52px 1fr;font-size:.8rem}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
@@ -224,34 +220,16 @@ footer{margin-top:26px;color:var(--text-muted);font-size:.78rem;text-align:cente
 <div id="tables"></div>
 
 <details>
-  <summary>How it works — what is PPD?</summary>
+  <summary>What is PPD?</summary>
   <div class="expl">
-    <p><b>PPI</b> (pixels per inch) tells you how tightly packed a panel's pixels are — but it ignores where you sit.
-    <b>PPD</b> (pixels per degree) measures how many pixels land inside one degree of your visual field, so it combines
-    pixel density <i>and</i> viewing distance. Move back and the same screen looks sharper: its PPD goes up.</p>
-    <p>The tables cross every real-world resolution with common diagonals — including combinations no one actually
-    sells. Each cell's geometry uses the <b>true pixel aspect</b> of that resolution (3440×1440 is really ≈21.5:9,
-    not 21:9). Hover a cell to see its PPI. In the ultrawide tables, the parenthesis next to each size is the
-    <b>16:9 diagonal with the same height</b> — handy to picture how tall it stands compared to the 16:9 monitors
-    you know. The two views:</p>
-    <p><b>PPD</b> — pixels per degree at your current distance. Green means it reaches your target.<br>
-    <b>Min. distance</b> — how far you must sit for that screen to reach your target. Green means it's within your
-    current distance (you're already far enough).</p>
-    <p>Reference points for the target:</p>
-    <ul class="acuity-list">
-      <li><b>30 PPD</b><span>20/40</span><span>poor vision</span></li>
-      <li><b>57 PPD</b><span>20/21</span><span>Apple “Retina” density</span></li>
-      <li><b>60 PPD</b><span>20/20</span><span>normal vision — a common baseline</span></li>
-      <li><b>80 PPD</b><span>20/15</span><span>average real-world acuity</span></li>
-      <li><b>120 PPD</b><span>20/10</span><span>practical upper limit of visual acuity</span></li>
-      <li><b>150 PPD</b><span>20/8</span><span>theoretical upper limit of visual acuity</span></li>
-    </ul>
-    <p>The math: <code>PPI = horizontal&nbsp;px ÷ screen&nbsp;width</code> ·
-    <code>PPD = PPI × 2·d·tan(0.5°)</code> where <code>d</code> is your distance ·
-    <code>min&nbsp;distance = target ÷ (PPI × 2·tan(0.5°))</code>.</p>
-    <p>Assumptions: flat panel, square pixels, the small-angle approximation at screen center, and the marketing
-    diagonal. Real-world sharpness also depends on subpixel layout, scaling and content — treat results as a solid
-    guide, not a lab measurement.</p>
+    <p><b>PPD (pixels per degree)</b> — how many pixels fit into one degree of your visual field. It combines pixel
+    density <i>and</i> viewing distance: the same screen gets sharper (higher PPD) as you move back.</p>
+    <p>Recommended targets: <b>60 PPD</b> matches 20/20 vision (1 pixel per arcminute — the usual minimum),
+    <b>80–120</b> looks noticeably crisper, and beyond <b>~120</b> the eye can no longer tell the difference.
+    Apple's “Retina” threshold sits at ≈57.</p>
+    <p>Sources: <a href="https://en.wikipedia.org/wiki/Visual_acuity" target="_blank" rel="noopener">Visual acuity
+    (Wikipedia)</a> · <a href="https://en.wikipedia.org/wiki/Retina_display" target="_blank" rel="noopener">Retina
+    display (Wikipedia)</a></p>
   </div>
 </details>
 
