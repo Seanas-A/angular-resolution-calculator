@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Angular resolution calculator — pick a viewing distance and a PPD target, and see every monitor resolution and size at a glance, per aspect ratio family.">
+<meta name="color-scheme" content="dark light">
+<title>Angular Resolution Calculator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
+<script>
+(function(){try{var t=localStorage.getItem('ard-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --bg:#0e1116; --bg-card:#161b23; --bg-inset:#0a0d12; --track:#242b36;
+  --text:#e7eaf0; --text-muted:#98a2b3; --border:#262e3a;
+  --accent:#4f9cf9; --accent-soft:rgba(79,156,249,.14);
+  --cell-sat:70%; --cell-alpha:.17; --cell-light:71%;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+:root[data-theme="light"]{
+  --bg:#f3f5f9; --bg-card:#ffffff; --bg-inset:#e9edf3; --track:#d8dee8;
+  --text:#1b2432; --text-muted:#5c6675; --border:#dde3ec;
+  --accent:#2563eb; --accent-soft:rgba(37,99,235,.10);
+  --cell-sat:62%; --cell-alpha:.16; --cell-light:30%;
+  --shadow:0 8px 30px rgba(20,30,50,.10);
+}
+/* ---------- base ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:400 15px/1.5 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;}
+.wrap{max-width:1100px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:1.45rem;font-weight:700;margin:0;letter-spacing:-.01em}
+h2{font-size:1rem;font-weight:600;margin:0 0 12px}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:22px;margin-top:18px}
+/* ---------- header ---------- */
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.tagline{margin:4px 0 0;color:var(--text-muted);font-size:.92rem}
+.actions{display:flex;gap:8px;flex-shrink:0}
+.iconbtn{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--border);
+  border-radius:10px;background:var(--bg-card);font-size:.85rem;font-weight:600;transition:border-color .15s,background .15s}
+.iconbtn:hover{border-color:var(--accent)}
+.iconbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme="dark"] .ic-moon{display:none}
+:root[data-theme="light"] .ic-sun{display:none}
+/* ---------- controls ---------- */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.ctrl-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.ctrl-head label{font-weight:600;font-size:.95rem}
+.ctrl-head output{color:var(--text-muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.ctrl-head output b{color:var(--text);font-weight:600}
+.slider-wrap{position:relative}
+.notches{position:absolute;inset:0;pointer-events:none;z-index:0}
+.notches span{position:absolute;top:50%;transform:translate(-50%,-50%);width:2px;height:16px;background:var(--border);border-radius:1px}
+input[type=range]{-webkit-appearance:none;appearance:none;position:relative;z-index:1;width:100%;height:30px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;
+  background:linear-gradient(to right,var(--accent) var(--fill,50%),var(--track) var(--fill,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  background:var(--accent);border:3px solid var(--bg-card);box-shadow:0 1px 5px rgba(0,0,0,.35);margin-top:-8px}
+input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);
+  border:3px solid var(--bg-card);box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.ctrl-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.numunit{display:flex;gap:8px;align-items:center}
+input[type=number]{width:86px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;
+  background:var(--bg-inset);color:var(--text);font:inherit;font-variant-numeric:tabular-nums}
+input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;background:var(--bg-inset);border-radius:9px;padding:3px}
+.segbtn{padding:5px 12px;border-radius:7px;font-size:.82rem;font-weight:600;color:var(--text-muted)}
+.segbtn.active{background:var(--bg-card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.hint{color:var(--text-muted);font-size:.78rem}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.chip{display:flex;flex-direction:column;align-items:center;gap:0;min-width:64px;padding:6px 10px;
+  border:1px solid var(--border);border-radius:10px;background:var(--bg-inset);transition:border-color .15s,background .15s}
+.chip b{font-size:.82rem;font-weight:600}
+.chip small{font-size:.68rem;color:var(--text-muted)}
+.chip:hover{border-color:var(--accent)}
+.chip.active{border-color:var(--accent);background:var(--accent-soft)}
+.chip.active small{color:var(--accent)}
+.acuity-caption{margin:10px 2px 0;font-size:.82rem;color:var(--text-muted)}
+.acuity-caption b{color:var(--text)}
+/* ---------- metric switcher ---------- */
+.viewbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}
+.switcher{display:inline-flex;background:var(--bg-inset);border:1px solid var(--border);border-radius:12px;padding:4px}
+.switcher input{position:absolute;opacity:0;pointer-events:none}
+.switcher label{padding:9px 18px;border-radius:9px;font-size:.87rem;font-weight:600;color:var(--text-muted);cursor:pointer;transition:color .15s}
+.switcher input:checked+label{background:var(--bg-card);color:var(--text);box-shadow:0 1px 5px rgba(0,0,0,.25)}
+.switcher input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+#metriccap{margin:0;color:var(--text-muted);font-size:.88rem}
+#metriccap b{color:var(--text)}
+/* ---------- tables ---------- */
+.tcard{padding:18px 22px 14px}
+.twrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+thead th{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--text-muted);padding:8px 10px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+thead th.rescol{text-align:left}
+tbody th.rescol{text-align:left;font-weight:400;padding:9px 14px 9px 2px}
+tbody th,tbody td{border-bottom:1px solid var(--border)}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+td{padding:7px 6px;text-align:center}
+.rescol{position:sticky;left:0;background:var(--bg-card);z-index:1;min-width:118px;
+  box-shadow:inset -1px 0 0 var(--border)}
+.heq{display:block;font-size:.68rem;font-weight:400;letter-spacing:0;color:var(--text-muted)}
+.rtag{display:block;font-weight:600;font-size:.9rem;white-space:nowrap}
+.rsub{display:block;font-size:.73rem;color:var(--text-muted);white-space:nowrap}
+.cellval{display:inline-block;min-width:52px;text-align:center;padding:4px 10px;border-radius:999px;font-weight:600;
+  background:hsl(var(--h) var(--cell-sat) 45% / var(--cell-alpha));color:hsl(var(--h) 65% var(--cell-light));
+  white-space:nowrap;cursor:default}
+/* ---------- explainer / footer / toast ---------- */
+details{margin-top:18px;border:1px solid var(--border);border-radius:16px;background:var(--bg-card)}
+summary{padding:16px 22px;font-weight:600;cursor:pointer;border-radius:16px;list-style-position:inside}
+summary:hover{color:var(--accent)}
+.expl{padding:0 22px 20px;font-size:.9rem;color:var(--text-muted)}
+.expl p{margin:10px 0}
+.expl b,.expl code{color:var(--text)}
+.expl code{background:var(--bg-inset);padding:2px 6px;border-radius:6px;font-size:.82rem}
+.acuity-list{margin:12px 0;padding:0;list-style:none;display:grid;gap:5px}
+.acuity-list li{display:grid;grid-template-columns:70px 64px 1fr;gap:10px;font-variant-numeric:tabular-nums}
+.acuity-list b{color:var(--text)}
+footer{margin-top:26px;color:var(--text-muted);font-size:.78rem;text-align:center}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--bg-card);
+  border:1px solid var(--border);border-radius:12px;padding:11px 18px;font-size:.86rem;font-weight:600;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;max-width:90vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- responsive ---------- */
+@media (max-width:719px){
+  .controls{grid-template-columns:1fr}
+  .tcard{padding:14px 14px 10px}
+}
+@media (max-width:400px){
+  .copytext{display:none}
+  .acuity-list li{grid-template-columns:58px 52px 1fr;font-size:.8rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+/* ---------- print ---------- */
+@media print{
+  :root,:root[data-theme="dark"]{
+    --bg:#fff; --bg-card:#fff; --bg-inset:#f0f2f5; --track:#d8dee8;
+    --text:#111; --text-muted:#555; --border:#ccc; --accent:#2563eb; --accent-soft:rgba(37,99,235,.12);
+    --cell-sat:62%; --cell-alpha:.2; --cell-light:28%}
+  .actions,#toast,.controls .slider-wrap,.chips{display:none!important}
+  .card,details{border-color:#ccc;box-shadow:none}
+  .cellval{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>Angular Resolution Calculator</h1>
+    <p class="tagline">Pick a distance and a sharpness target — see every resolution and size at a glance.</p>
+  </div>
+  <div class="actions">
+    <button class="iconbtn" id="themebtn" aria-label="Toggle color theme" title="Toggle color theme">
+      <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+    </button>
+    <button class="iconbtn" id="copybtn" title="Copy a shareable link with your current settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      <span class="copytext">Copy link</span>
+    </button>
+  </div>
+</header>
+
+<noscript><div class="card">This calculator needs JavaScript to run. The explainer at the bottom of the page still works.</div></noscript>
+
+<section class="card controls" aria-label="Settings">
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <label for="dist-slider">Viewing distance</label>
+      <output id="dist-read" for="dist-slider"></output>
+    </div>
+    <div class="slider-wrap">
+      <input type="range" id="dist-slider" min="20" max="200" step="1" aria-label="Viewing distance in centimeters">
+    </div>
+    <div class="ctrl-foot">
+      <div class="numunit">
+        <input type="number" id="dist-num" inputmode="decimal" aria-label="Viewing distance">
+        <div class="seg" role="group" aria-label="Distance unit">
+          <button type="button" class="segbtn" id="u-cm">cm</button><button type="button" class="segbtn" id="u-in">in</button>
+        </div>
+      </div>
+      <span class="hint">Typical desktop distance: 50–80 cm</span>
+    </div>
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <label for="ppd-slider">Sharpness target</label>
+      <output id="ppd-read" for="ppd-slider"></output>
+    </div>
+    <div class="slider-wrap">
+      <input type="range" id="ppd-slider" min="20" max="160" step="1" aria-label="Target pixels per degree">
+      <div class="notches" id="ppd-notches" aria-hidden="true"></div>
+    </div>
+    <div class="chips" id="ppd-chips" role="group" aria-label="Sharpness presets"></div>
+    <p class="acuity-caption" id="acuity-caption"></p>
+  </div>
+</section>
+
+<div class="viewbar">
+  <div class="switcher" role="group" aria-label="Table metric">
+    <input type="radio" name="metric" id="m-ppd" value="ppd"><label for="m-ppd">PPD</label>
+    <input type="radio" name="metric" id="m-dist" value="dist"><label for="m-dist">Min. distance</label>
+  </div>
+  <p id="metriccap" aria-live="polite"></p>
+</div>
+
+<div id="tables"></div>
+
+<details>
+  <summary>How it works — what is PPD?</summary>
+  <div class="expl">
+    <p><b>PPI</b> (pixels per inch) tells you how tightly packed a panel's pixels are — but it ignores where you sit.
+    <b>PPD</b> (pixels per degree) measures how many pixels land inside one degree of your visual field, so it combines
+    pixel density <i>and</i> viewing distance. Move back and the same screen looks sharper: its PPD goes up.</p>
+    <p>The tables cross every real-world resolution with common diagonals — including combinations no one actually
+    sells. Each cell's geometry uses the <b>true pixel aspect</b> of that resolution (3440×1440 is really ≈21.5:9,
+    not 21:9). Hover a cell to see its PPI. In the ultrawide tables, the parenthesis next to each size is the
+    <b>16:9 diagonal with the same height</b> — handy to picture how tall it stands compared to the 16:9 monitors
+    you know. The two views:</p>
+    <p><b>PPD</b> — pixels per degree at your current distance. Green means it reaches your target.<br>
+    <b>Min. distance</b> — how far you must sit for that screen to reach your target. Green means it's within your
+    current distance (you're already far enough).</p>
+    <p>Reference points for the target:</p>
+    <ul class="acuity-list">
+      <li><b>30 PPD</b><span>20/40</span><span>poor vision</span></li>
+      <li><b>57 PPD</b><span>20/21</span><span>Apple “Retina” density</span></li>
+      <li><b>60 PPD</b><span>20/20</span><span>normal vision — a common baseline</span></li>
+      <li><b>80 PPD</b><span>20/15</span><span>average real-world acuity</span></li>
+      <li><b>120 PPD</b><span>20/10</span><span>practical upper limit of visual acuity</span></li>
+      <li><b>150 PPD</b><span>20/8</span><span>theoretical upper limit of visual acuity</span></li>
+    </ul>
+    <p>The math: <code>PPI = horizontal&nbsp;px ÷ screen&nbsp;width</code> ·
+    <code>PPD = PPI × 2·d·tan(0.5°)</code> where <code>d</code> is your distance ·
+    <code>min&nbsp;distance = target ÷ (PPI × 2·tan(0.5°))</code>.</p>
+    <p>Assumptions: flat panel, square pixels, the small-angle approximation at screen center, and the marketing
+    diagonal. Real-world sharpness also depends on subpixel layout, scaling and content — treat results as a solid
+    guide, not a lab measurement.</p>
+  </div>
+</details>
+
+<footer>All calculations run locally in your browser — nothing is uploaded.
+Math ported from the “Display Resolution” spreadsheet by techless.</footer>
+
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ============ constants ============ */
+const IN2CM = 2.54;
+const K = 2 * Math.tan(Math.PI / 360);            // 2·tan(0.5°)
+const D_MIN = 10, D_MAX = 500;                    // accepted distance range (cm)
+const T_MIN = 20, T_MAX = 160;                    // PPD target range
+const ACUITY = [
+  { ppd: 30,  snellen: '20/40',  desc: 'poor vision' },
+  { ppd: 57,  snellen: 'Retina', desc: 'Apple “Retina” density' },
+  { ppd: 60,  snellen: '20/20',  desc: 'normal vision' },
+  { ppd: 80,  snellen: '20/15',  desc: 'average vision' },
+  { ppd: 120, snellen: '20/10',  desc: 'practical limit of acuity' },
+  { ppd: 150, snellen: '20/8',   desc: 'theoretical limit of acuity' },
+];
+const FAMILIES = [
+  { key: '16:9', label: '16:9 widescreen', diags: [24, 25, 27, 28, 32, 42, 48], rows: [
+      { w: 1920, h: 1080, tag: 'FHD' },
+      { w: 2560, h: 1440, tag: 'QHD' },
+      { w: 3840, h: 2160, tag: '4K UHD' },
+      { w: 5120, h: 2880, tag: '5K' },
+      { w: 7680, h: 4320, tag: '8K' } ] },
+  { key: '21:9', label: '21:9 ultrawide', diags: [29, 34, 38, 40, 45], rows: [
+      { w: 2560, h: 1080, tag: 'UW-FHD' },
+      { w: 3440, h: 1440, tag: 'UW-QHD' },
+      { w: 3840, h: 1600, tag: 'UW-QHD+' },
+      { w: 5120, h: 2160, tag: '5K2K' } ] },
+  { key: '32:9', label: '32:9 super-ultrawide', diags: [45, 49, 57], rows: [
+      { w: 3840, h: 1080, tag: 'DFHD' },
+      { w: 5120, h: 1440, tag: 'DQHD' },
+      { w: 7680, h: 2160, tag: 'DUHD' } ] },
+];
+
+/* ============ math ============ */
+const ppdAt     = (ppi, dCm) => ppi * (dCm / IN2CM) * K;
+const minDistCm = (ppi, t)   => t / (ppi * K) * IN2CM;
+const clamp     = (v, a, b)  => Math.min(Math.max(v, a), b);
+const hueFor    = r => Math.round(145 * clamp((r - 0.55) / 0.6, 0, 1));
+// True pixel aspect (3440×1440 ≈ 21.5:9, not 21:9) — the geometry always uses real pixels.
+const ppiFor    = (w, h, diag) => { const a = w / h; return w / (diag * a / Math.hypot(a, 1)); };
+
+/* ============ state ============ */
+const DEFAULTS = { d: 70, t: 60, u: 'cm', v: 'ppd' };
+let state = null;
+
+function sanitize(o) {
+  const s = { ...DEFAULTS };
+  if (o && typeof o === 'object') {
+    const d = parseFloat(o.d); if (Number.isFinite(d)) s.d = clamp(d, D_MIN, D_MAX);
+    const t = parseFloat(o.t); if (Number.isFinite(t)) s.t = Math.round(clamp(t, T_MIN, T_MAX));
+    if (o.u === 'in' || o.u === 'cm') s.u = o.u;
+    if (o.v === 'ppd' || o.v === 'dist') s.v = o.v;
+  }
+  return s;
+}
+let rafId = 0, syncT = 0;
+function update(patch) {
+  Object.assign(state, patch);
+  if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; render(); });
+  clearTimeout(syncT);
+  syncT = setTimeout(() => { writeURL(); saveLocal(); }, 300);
+}
+
+/* ============ url + storage ============ */
+function parseURL() {
+  const sp = new URLSearchParams(location.search);
+  if (!['d', 't', 'u', 'v'].some(k => sp.has(k))) return null;
+  return { d: sp.get('d'), t: sp.get('t'), u: sp.get('u'), v: sp.get('v') };
+}
+function writeURL() {
+  const sp = new URLSearchParams();
+  if (Math.round(state.d * 10) !== DEFAULTS.d * 10) sp.set('d', String(+state.d.toFixed(1)));
+  if (state.t !== DEFAULTS.t) sp.set('t', String(state.t));
+  if (state.u !== DEFAULTS.u) sp.set('u', state.u);
+  if (state.v !== DEFAULTS.v) sp.set('v', state.v);
+  const q = sp.toString();
+  history.replaceState(null, '', q ? '?' + q : location.pathname);
+}
+function saveLocal() {
+  try { localStorage.setItem('ard-state-v3', JSON.stringify(state)); } catch (e) {}
+}
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem('ard-state-v3')); } catch (e) { return null; }
+}
+
+/* ============ formatting ============ */
+function fmtDist(cm) {
+  return state.u === 'cm' ? `${Math.round(cm)} cm` : `${(cm / IN2CM).toFixed(1)} in`;
+}
+function acuityText(t) {
+  const exact = ACUITY.find(a => a.ppd === t);
+  if (exact) return `<b>${exact.snellen}</b> — ${exact.desc}`;
+  if (t < 30)  return 'below <b>20/40</b> — coarser than poor vision needs';
+  if (t > 150) return 'beyond <b>20/8</b> — past the theoretical limit of human acuity';
+  let lo, hi;
+  for (const a of ACUITY) { if (a.ppd < t) lo = a; else { hi = a; break; } }
+  return `between <b>${lo.snellen}</b> (${lo.ppd}) and <b>${hi.snellen}</b> (${hi.ppd})`;
+}
+
+/* ============ dom refs ============ */
+const $ = id => document.getElementById(id);
+const distSlider = $('dist-slider'), distNum = $('dist-num'), distRead = $('dist-read');
+const ppdSlider = $('ppd-slider'), ppdRead = $('ppd-read');
+const chipsEl = $('ppd-chips'), notchesEl = $('ppd-notches'), acuityEl = $('acuity-caption');
+const uCm = $('u-cm'), uIn = $('u-in');
+const tablesEl = $('tables'), metricCap = $('metriccap');
+const toastEl = $('toast');
+
+/* ============ render ============ */
+function render() {
+  renderControls();
+  renderMetricBar();
+  renderTables();
+}
+function setFill(slider, min, max) {
+  slider.style.setProperty('--fill', ((+slider.value - min) / (max - min) * 100) + '%');
+}
+function renderControls() {
+  distSlider.value = clamp(state.d, 20, 200);
+  setFill(distSlider, 20, 200);
+  distRead.innerHTML = `<b>${Math.round(state.d)} cm</b> ≈ ${(state.d / IN2CM).toFixed(1)} in`;
+  if (document.activeElement !== distNum) {
+    distNum.value = state.u === 'cm'
+      ? String(Math.round(state.d * 10) / 10)
+      : String(+(state.d / IN2CM).toFixed(1));
+  }
+  if (state.u === 'cm') { distNum.min = D_MIN; distNum.max = D_MAX; distNum.step = 1; }
+  else { distNum.min = +(D_MIN / IN2CM).toFixed(1); distNum.max = +(D_MAX / IN2CM).toFixed(1); distNum.step = 0.5; }
+  uCm.classList.toggle('active', state.u === 'cm');
+  uIn.classList.toggle('active', state.u === 'in');
+  uCm.setAttribute('aria-pressed', state.u === 'cm');
+  uIn.setAttribute('aria-pressed', state.u === 'in');
+  ppdSlider.value = state.t;
+  setFill(ppdSlider, T_MIN, T_MAX);
+  ppdRead.innerHTML = `<b>${state.t} PPD</b>`;
+  for (const c of chipsEl.children) c.classList.toggle('active', +c.dataset.ppd === state.t);
+  acuityEl.innerHTML = acuityText(state.t);
+}
+function renderMetricBar() {
+  $('m-' + state.v).checked = true;
+  metricCap.innerHTML = state.v === 'ppd'
+    ? `PPD at <b>${fmtDist(state.d)}</b> — green reaches your <b>${state.t} PPD</b> target.`
+    : `Minimum distance for <b>${state.t} PPD</b> — green is within your <b>${fmtDist(state.d)}</b>.`;
+}
+const HYP169 = Math.hypot(16 / 9, 1);
+function renderTables() {
+  tablesEl.innerHTML = FAMILIES.map(fam => {
+    // 16:9-equivalent diagonal with the same height, from the mean pixel aspect of the family's rows
+    const famAspect = fam.rows.reduce((sum, r) => sum + r.w / r.h, 0) / fam.rows.length;
+    const eqFactor = HYP169 / Math.hypot(famAspect, 1);
+    const is169 = fam.key === '16:9';
+    const head = `<tr><th class="rescol" scope="col">Resolution</th>` +
+      fam.diags.map(dg => {
+        const eq = (dg * eqFactor).toFixed(1);
+        return is169
+          ? `<th scope="col">${dg}″</th>`
+          : `<th scope="col" title="Same height as a ${eq}″ 16:9">${dg}″ <span class="heq">(${eq}″)</span></th>`;
+      }).join('') + '</tr>';
+    const body = fam.rows.map(r => {
+      const cells = fam.diags.map(dg => {
+        const ppi = ppiFor(r.w, r.h, dg);
+        const ppd = ppdAt(ppi, state.d);
+        const hue = hueFor(ppd / state.t);
+        const val = state.v === 'ppd' ? Math.round(ppd) : fmtDist(minDistCm(ppi, state.t));
+        return `<td><span class="cellval" style="--h:${hue}" title="${dg}″ ${r.tag} — ${ppi.toFixed(1)} PPI">${val}</span></td>`;
+      }).join('');
+      return `<tr><th class="rescol" scope="row"><span class="rtag">${r.tag}</span><span class="rsub">${r.w}×${r.h}</span></th>${cells}</tr>`;
+    }).join('');
+    const note = is169 ? '' :
+      `<p class="tnote">(n″) = the 16:9 diagonal with the same screen height — e.g. a ${fam.diags[1]}″ ${fam.key} stands as tall against the wall as a ${(fam.diags[1] * eqFactor).toFixed(1)}″ 16:9.</p>`;
+    return `<section class="card tcard" aria-label="${fam.label}">
+      <h2>${fam.label}</h2>
+      <div class="twrap"><table data-fam="${fam.key}">
+        <caption class="sr-only">${fam.label}: resolutions by diagonal size</caption>
+        <thead>${head}</thead><tbody>${body}</tbody>
+      </table></div>${note}
+    </section>`;
+  }).join('');
+}
+
+/* ============ toast ============ */
+let toastT = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => toastEl.classList.remove('show'), 1900);
+}
+
+/* ============ events ============ */
+distSlider.addEventListener('input', () => update({ d: +distSlider.value }));
+distNum.addEventListener('input', () => {
+  const v = parseFloat(distNum.value);
+  if (!Number.isFinite(v)) return;
+  const cm = state.u === 'cm' ? v : v * IN2CM;
+  if (cm >= D_MIN && cm <= D_MAX) update({ d: cm });
+});
+distNum.addEventListener('change', () => {
+  const v = parseFloat(distNum.value);
+  if (!Number.isFinite(v)) { renderControls(); return; }
+  update({ d: clamp(state.u === 'cm' ? v : v * IN2CM, D_MIN, D_MAX) });
+});
+distNum.addEventListener('keydown', e => { if (e.key === 'Enter') distNum.blur(); });
+uCm.addEventListener('click', () => update({ u: 'cm' }));
+uIn.addEventListener('click', () => update({ u: 'in' }));
+ppdSlider.addEventListener('input', () => update({ t: +ppdSlider.value }));
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (b) update({ t: +b.dataset.ppd });
+});
+document.querySelectorAll('.switcher input').forEach(r =>
+  r.addEventListener('change', () => { if (r.checked) update({ v: r.value }); }));
+$('themebtn').addEventListener('click', () => {
+  const nx = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = nx;
+  try { localStorage.setItem('ard-theme', nx); } catch (e) {}
+});
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => {
+  try { if (localStorage.getItem('ard-theme')) return; } catch (err) {}
+  document.documentElement.dataset.theme = e.matches ? 'light' : 'dark';
+});
+$('copybtn').addEventListener('click', async () => {
+  writeURL();
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Link copied ✓');
+  } catch (e) {
+    const i = document.createElement('input');
+    i.value = url;
+    document.body.appendChild(i);
+    i.select();
+    try { document.execCommand('copy'); toast('Link copied ✓'); } catch (err) { toast(url); }
+    i.remove();
+  }
+});
+window.addEventListener('beforeprint', () => { document.querySelector('details').open = true; });
+
+/* ============ init ============ */
+function buildStatic() {
+  notchesEl.innerHTML = ACUITY.map(a =>
+    `<span style="left:calc(11px + (100% - 22px) * ${((a.ppd - T_MIN) / (T_MAX - T_MIN)).toFixed(4)})"></span>`).join('');
+  chipsEl.innerHTML = ACUITY.map(a =>
+    `<button type="button" class="chip" data-ppd="${a.ppd}" title="${a.desc}"><b>${a.snellen}</b><small>${a.ppd} PPD</small></button>`).join('');
+}
+buildStatic();
+try { localStorage.removeItem('ard-state'); localStorage.removeItem('ard-state-v2'); } catch (e) {}
+state = sanitize(parseURL() || loadLocal());
+render();
+</script>
+</body>
+</html>
